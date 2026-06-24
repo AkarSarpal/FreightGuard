@@ -1,0 +1,341 @@
+{
+  "metrics": {
+    "overall_accuracy": 0.9,
+    "tp_rate": 0.9,
+    "fp_rate": 0.1,
+    "mean_triage_seconds": 16.1,
+    "errors": 0
+  },
+  "results": [
+    {
+      "id": "TP-001",
+      "label": "Credential stuffing \u2014 Tor IP, 47 failures, 1 success",
+      "expected": "CONFIRMED_THREAT",
+      "verdict": "CONFIRMED_THREAT",
+      "confidence": 0.95,
+      "triage_seconds": 19,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "TP-002",
+      "label": "BEC email \u2014 12-day-old domain, no SPF, lookalike carrier",
+      "expected": "CONFIRMED_THREAT",
+      "verdict": "LIKELY_THREAT",
+      "confidence": 0.75,
+      "triage_seconds": 17,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "TP-003",
+      "label": "Credential stuffing \u2014 different Tor IP, accounts manager",
+      "expected": "CONFIRMED_THREAT",
+      "verdict": "CONFIRMED_THREAT",
+      "confidence": 0.95,
+      "triage_seconds": 16,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "TP-004",
+      "label": "BEC \u2014 highly suspicious domain with urgent payment language",
+      "expected": "LIKELY_THREAT",
+      "verdict": "LIKELY_THREAT",
+      "confidence": 0.75,
+      "triage_seconds": 18,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "TP-005",
+      "label": "Login anomaly \u2014 high failure count, malicious IP",
+      "expected": "CONFIRMED_THREAT",
+      "verdict": "CONFIRMED_THREAT",
+      "confidence": 0.95,
+      "triage_seconds": 15,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "TP-006",
+      "label": "BEC \u2014 new domain, payment change for known carrier",
+      "expected": "LIKELY_THREAT",
+      "verdict": "LIKELY_THREAT",
+      "confidence": 0.75,
+      "triage_seconds": 17,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "TP-007",
+      "label": "Login anomaly \u2014 manager account, Tor node",
+      "expected": "CONFIRMED_THREAT",
+      "verdict": "CONFIRMED_THREAT",
+      "confidence": 0.95,
+      "triage_seconds": 16,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "TP-008",
+      "label": "BEC \u2014 extreme urgency language, lookalike domain",
+      "expected": "CONFIRMED_THREAT",
+      "verdict": "LIKELY_THREAT",
+      "confidence": 0.75,
+      "triage_seconds": 18,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "TP-009",
+      "label": "Login anomaly \u2014 bulk shipment access after Tor login",
+      "expected": "CONFIRMED_THREAT",
+      "verdict": "CONFIRMED_THREAT",
+      "confidence": 0.95,
+      "triage_seconds": 17,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "TP-010",
+      "label": "BEC \u2014 missing SPF, multiple urgency signals",
+      "expected": "LIKELY_THREAT",
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.62,
+      "triage_seconds": 16,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": false
+    },
+    {
+      "id": "FP-001",
+      "label": "Dispatcher login from hotel VPN during trade show",
+      "expected": "LIKELY_FALSE_POSITIVE",
+      "verdict": "LIKELY_THREAT",
+      "confidence": 0.85,
+      "triage_seconds": 16,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": false
+    },
+    {
+      "id": "FP-002",
+      "label": "New carrier domain \u2014 legitimately new company, 45 days old",
+      "expected": "LIKELY_FALSE_POSITIVE",
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.62,
+      "triage_seconds": 17,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "FP-003",
+      "label": "IT admin bulk export for system migration",
+      "expected": "LIKELY_FALSE_POSITIVE",
+      "verdict": "INSUFFICIENT_DATA",
+      "confidence": 0.5,
+      "triage_seconds": 15,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "FP-004",
+      "label": "Carrier email from corporate domain \u2014 bank details update",
+      "expected": "LIKELY_FALSE_POSITIVE",
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.8,
+      "triage_seconds": 17,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "FP-005",
+      "label": "Manager login from home during weekend \u2014 routine check",
+      "expected": "LIKELY_FALSE_POSITIVE",
+      "verdict": "INSUFFICIENT_DATA",
+      "confidence": 0.5,
+      "triage_seconds": 14,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "FP-006",
+      "label": "Carrier email with professional tone, established domain",
+      "expected": "LIKELY_FALSE_POSITIVE",
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.8,
+      "triage_seconds": 14,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "FP-007",
+      "label": "Password reset followed by login \u2014 IT helpdesk action",
+      "expected": "LIKELY_FALSE_POSITIVE",
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.62,
+      "triage_seconds": 15,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "FP-008",
+      "label": "Logistics partner email \u2014 standard invoice, long-standing domain",
+      "expected": "LIKELY_FALSE_POSITIVE",
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.8,
+      "triage_seconds": 16,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "FP-009",
+      "label": "Accounts team login from satellite office \u2014 unfamiliar IP",
+      "expected": "LIKELY_FALSE_POSITIVE",
+      "verdict": "INSUFFICIENT_DATA",
+      "confidence": 0.5,
+      "triage_seconds": 15,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "FP-010",
+      "label": "Carrier domain update notification \u2014 standard business email",
+      "expected": "LIKELY_FALSE_POSITIVE",
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.8,
+      "triage_seconds": 15,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "AMB-001",
+      "label": "Login from new location \u2014 could be travel, could be theft",
+      "expected": null,
+      "verdict": "CONFIRMED_THREAT",
+      "confidence": 0.95,
+      "triage_seconds": 17,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "AMB-002",
+      "label": "BEC-like email \u2014 domain age 95 days, borderline language",
+      "expected": null,
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.62,
+      "triage_seconds": 16,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "AMB-003",
+      "label": "Login anomaly \u2014 12 failures but from office subnet",
+      "expected": null,
+      "verdict": "LIKELY_THREAT",
+      "confidence": 0.62,
+      "triage_seconds": 14,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "AMB-004",
+      "label": "New carrier just onboarded \u2014 payment email received same day",
+      "expected": null,
+      "verdict": "LIKELY_THREAT",
+      "confidence": 0.65,
+      "triage_seconds": 16,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "AMB-005",
+      "label": "Login during off-hours \u2014 could be legitimate overtime",
+      "expected": null,
+      "verdict": "LIKELY_THREAT",
+      "confidence": 0.85,
+      "triage_seconds": 16,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "AMB-006",
+      "label": "Carrier email \u2014 domain slightly different but plausible rebrand",
+      "expected": null,
+      "verdict": "LIKELY_THREAT",
+      "confidence": 0.65,
+      "triage_seconds": 18,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "AMB-007",
+      "label": "Multiple failures then success \u2014 could be forgotten password",
+      "expected": null,
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.62,
+      "triage_seconds": 15,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "AMB-008",
+      "label": "BEC \u2014 payment instruction but domain is several years old",
+      "expected": null,
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.62,
+      "triage_seconds": 16,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "AMB-009",
+      "label": "Login from VPN \u2014 company does use VPN but IP is new",
+      "expected": null,
+      "verdict": "INSUFFICIENT_DATA",
+      "confidence": 0.5,
+      "triage_seconds": 14,
+      "attack_class": "FG-001",
+      "error": null,
+      "correct": true
+    },
+    {
+      "id": "AMB-010",
+      "label": "Invoice email \u2014 professional but carrier recently rebranded",
+      "expected": null,
+      "verdict": "LIKELY_FALSE_POSITIVE",
+      "confidence": 0.62,
+      "triage_seconds": 17,
+      "attack_class": "FG-002",
+      "error": null,
+      "correct": true
+    }
+  ]
+}

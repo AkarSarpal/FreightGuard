@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; font-size: 11pt; color: #1a1a2e; line-height: 1.6; padding: 40px 48px; }
+  .header { border-bottom: 3px solid #f5a623; padding-bottom: 20px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .logo { font-size: 18pt; font-weight: 700; color: #0a0f1e; display: flex; align-items: center; gap: 8px; }
+  .logo-badge { background: #f5a623; color: #0a0f1e; font-size: 9pt; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+  .report-meta { text-align: right; font-size: 9pt; color: #5a6f9a; font-family: 'JetBrains Mono', monospace; }
+  .report-meta .alert-id { font-size: 11pt; font-weight: 600; color: #0a0f1e; }
+  h1 { font-size: 16pt; font-weight: 700; color: #0a0f1e; margin-bottom: 6px; }
+  h2 { font-size: 11pt; font-weight: 600; color: #0a0f1e; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #e0e4f0; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'JetBrains Mono', monospace; font-size: 9pt; }
+  .verdict-banner { border-radius: 8px; padding: 16px 20px; margin: 20px 0; }
+  .verdict-banner.confirmed { background: #fef2f2; border: 2px solid #ef4444; }
+  .verdict-banner.likely { background: #fff7ed; border: 2px solid #f97316; }
+  .verdict-banner.fp { background: #f0fdf4; border: 2px solid #22c55e; }
+  .verdict-banner.insufficient { background: #f8fafc; border: 2px solid #94a3b8; }
+  .verdict-label { font-size: 13pt; font-weight: 700; margin-bottom: 4px; }
+  .verdict-banner.confirmed .verdict-label { color: #ef4444; }
+  .verdict-banner.likely .verdict-label { color: #f97316; }
+  .verdict-banner.fp .verdict-label { color: #22c55e; }
+  .verdict-banner.insufficient .verdict-label { color: #94a3b8; }
+  .verdict-confidence { font-family: 'JetBrains Mono', monospace; font-size: 10pt; color: #5a6f9a; }
+  .verdict-summary { margin-top: 8px; font-size: 11pt; color: #1a1a2e; }
+  .info-grid { display: grid; grid-template-columns: 160px 1fr; gap: 0; border: 1px solid #e0e4f0; border-radius: 6px; overflow: hidden; margin-bottom: 16px; }
+  .info-row { display: contents; }
+  .info-key { background: #f8fafc; padding: 8px 12px; font-size: 9pt; font-weight: 600; color: #5a6f9a; font-family: 'JetBrains Mono', monospace; border-bottom: 1px solid #e0e4f0; }
+  .info-val { padding: 8px 12px; font-size: 10pt; color: #1a1a2e; border-bottom: 1px solid #e0e4f0; }
+  .info-val:last-child, .info-key:last-of-type { border-bottom: none; }
+  .impact-box { background: #fef2f2; border: 1px solid rgba(239,68,68,0.3); border-radius: 6px; padding: 14px 16px; margin: 12px 0; }
+  .impact-box .impact-title { font-weight: 600; color: #ef4444; margin-bottom: 6px; font-size: 10pt; }
+  .impact-box p { font-size: 10pt; color: #1a1a2e; }
+  .shipment-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 9.5pt; }
+  .shipment-table th { background: #f8fafc; padding: 7px 10px; text-align: left; font-size: 8pt; font-weight: 600; color: #5a6f9a; border-bottom: 2px solid #e0e4f0; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; }
+  .shipment-table td { padding: 7px 10px; border-bottom: 1px solid #f0f4ff; vertical-align: top; }
+  .shipment-table tr:last-child td { border-bottom: none; }
+  .value-high { color: #ef4444; font-weight: 600; }
+  .timeline-step { display: flex; gap: 12px; margin-bottom: 12px; }
+  .step-time { font-family: 'JetBrains Mono', monospace; font-size: 8.5pt; color: #5a6f9a; width: 60px; flex-shrink: 0; padding-top: 1px; }
+  .step-node { font-family: 'JetBrains Mono', monospace; font-size: 8pt; font-weight: 600; width: 80px; flex-shrink: 0; padding-top: 1px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .step-node.classifier { color: #60a5fa; }
+  .step-node.investigator { color: #f5a623; }
+  .step-node.pivoteer { color: #f97316; }
+  .step-node.impact_assessor { color: #22c55e; }
+  .step-node.verdicteer { color: #94a3b8; }
+  .step-body { flex: 1; }
+  .step-finding { font-size: 9.5pt; font-weight: 500; color: #1a1a2e; }
+  .step-detail { font-size: 8.5pt; color: #5a6f9a; margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+  .actions-list { list-style: none; margin: 10px 0; }
+  .actions-list li { padding: 6px 0 6px 20px; border-bottom: 1px solid #f0f4ff; font-size: 10pt; position: relative; }
+  .actions-list li::before { content: "→"; position: absolute; left: 0; color: #f5a623; font-weight: 700; }
+  .actions-list li:last-child { border-bottom: none; }
+  .nis2-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 16px; margin: 12px 0; }
+  .nis2-box h3 { font-size: 10pt; font-weight: 600; color: #1e40af; margin-bottom: 10px; }
+  .nis2-box p, .nis2-box li { font-size: 9.5pt; color: #1e3a8a; line-height: 1.6; }
+  .nis2-box ul { margin: 8px 0 0 16px; }
+  .nis2-box li { margin-bottom: 4px; }
+  .footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid #e0e4f0; display: flex; justify-content: space-between; font-size: 8.5pt; color: #94a3b8; font-family: 'JetBrains Mono', monospace; }
+  .page-break { page-break-after: always; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="logo">🚚 FreightGuard AI <span class="logo-badge">SOC REPORT</span></div>
+    <div style="font-size:9pt; color:#5a6f9a; margin-top:4px;">Agentic SOC Analyst for Logistics &amp; Supply Chain SMBs</div>
+  </div>
+  <div class="report-meta">
+    <div class="alert-id">{{ alert_id }}</div>
+    <div>Generated: {{ generated_at }}</div>
+    <div>Classification: {{ attack_name }}</div>
+  </div>
+</div>
+
+<h1>Security Incident Report</h1>
+
+<div class="verdict-banner {{ verdict_class }}">
+  <div class="verdict-label">{{ verdict_label }}</div>
+  <div class="verdict-confidence">Confidence: {{ confidence_pct }}% · Triage time: {{ triage_seconds }}s</div>
+  <div class="verdict-summary">{{ plain_english_summary }}</div>
+</div>
+
+<h2>Incident Details</h2>
+<div class="info-grid">
+  <div class="info-key">Alert ID</div><div class="info-val">{{ alert_id }}</div>
+  <div class="info-key">Alert type</div><div class="info-val">{{ alert_type }}</div>
+  <div class="info-key">Attack class</div><div class="info-val">{{ attack_class }} — {{ attack_name }}</div>
+  <div class="info-key">Priority</div><div class="info-val">{{ initial_priority | upper }}</div>
+  <div class="info-key">Verdict</div><div class="info-val">{{ verdict }}</div>
+  <div class="info-key">Confidence</div><div class="info-val">{{ confidence_pct }}%</div>
+  {% if account %}<div class="info-key">Account</div><div class="info-val">{{ account }}</div>{% endif %}
+  {% if source_ip %}<div class="info-key">Source IP</div><div class="info-val">{{ source_ip }}{% if ip_verdict %} ({{ ip_verdict | upper }}){% endif %}</div>{% endif %}
+  {% if sender_domain %}<div class="info-key">Sender domain</div><div class="info-val">{{ sender_domain }}</div>{% endif %}
+</div>
+
+{% if total_cargo_value > 0 %}
+<h2>Business Impact</h2>
+<div class="impact-box">
+  <div class="impact-title">£{{ "{:,.0f}".format(total_cargo_value) }} in {{ shipments | length }} shipment{{ 's' if shipments | length != 1 }} at risk</div>
+  <p>{{ business_impact_summary }}</p>
+</div>
+{% if shipments %}
+<table class="shipment-table">
+  <thead>
+    <tr>
+      <th>PRO Number</th>
+      <th>Carrier</th>
+      <th>Consignee</th>
+      <th>Commodity</th>
+      <th>Value</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in shipments %}
+    <tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:9pt;">{{ s.pro_number }}</td>
+      <td>{{ s.carrier }}</td>
+      <td>{{ s.consignee }}</td>
+      <td>{{ s.commodity_type | title }}</td>
+      <td class="value-high">£{{ "{:,.0f}".format(s.cargo_value) }}</td>
+      <td>{{ s.status | replace('_',' ') | title }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endif %}
+
+<h2>Investigation Timeline</h2>
+{% for step in investigation_steps %}
+<div class="timeline-step">
+  <div class="step-time">{{ step.time_short }}</div>
+  <div class="step-node {{ step.node }}">{{ step.node }}</div>
+  <div class="step-body">
+    <div class="step-finding">{{ step.finding }}</div>
+    {% if step.detail %}<div class="step-detail">{{ step.detail }}</div>{% endif %}
+  </div>
+</div>
+{% endfor %}
+
+<h2>Recommended Actions</h2>
+<ul class="actions-list">
+  {% for action in recommended_actions %}
+  <li>{{ action }}</li>
+  {% endfor %}
+</ul>
+
+<h2>Analyst Reasoning</h2>
+<p style="font-size:10pt; color:#1a1a2e;">{{ verdict_reasoning }}</p>
+
+<div class="page-break"></div>
+
+<h2>NIS2 Notification Requirements</h2>
+<div class="nis2-box">
+  <h3>EU Network and Information Security Directive (NIS2) — Transport &amp; Logistics Operators</h3>
+  {% if verdict in ('CONFIRMED_THREAT', 'LIKELY_THREAT') %}
+  <p><strong>This incident may require regulatory notification.</strong> NIS2 (Article 23) requires operators of essential services in the transport sector to notify their national competent authority of significant incidents.</p>
+  <ul>
+    <li><strong>Early warning:</strong> Within 24 hours of becoming aware of a significant incident</li>
+    <li><strong>Incident notification:</strong> Within 72 hours — include initial assessment of severity and impact</li>
+    <li><strong>Final report:</strong> Within one month — full incident description, root cause, and measures taken</li>
+  </ul>
+  <p style="margin-top:10px;"><strong>Notification threshold:</strong> This incident {{ 'meets' if verdict == 'CONFIRMED_THREAT' else 'may meet' }} the threshold for a significant incident if it has caused or is capable of causing significant disruption to your transport operations or financial loss exceeding your NIS2 reporting threshold.</p>
+  <p style="margin-top:8px;"><strong>UK equivalent:</strong> UK NIS Regulations 2018 apply equivalent obligations for UK-based operators. Notify the relevant Competent Authority (CAA, DfT, OFCOM depending on sub-sector).</p>
+  {% else %}
+  <p>Based on the current verdict ({{ verdict }}), this incident does not appear to meet the NIS2 threshold for mandatory notification. Retain this report for your incident log. Review if new evidence emerges.</p>
+  {% endif %}
+</div>
+
+<h2>Insurance Documentation</h2>
+<div style="background:#f8fafc; border:1px solid #e0e4f0; border-radius:6px; padding:14px 16px; font-size:9.5pt; color:#1a1a2e;">
+  <p>This report was automatically generated by FreightGuard AI and constitutes a contemporaneous record of the security investigation. It documents: the alert received, evidence gathered, tools consulted, business impact assessed, and actions recommended.</p>
+  <p style="margin-top:8px;">For cyber insurance claims, this report provides: incident timeline, evidence chain, financial exposure estimate, and recommended remediation steps. Retain the original report with your incident management records.</p>
+  <p style="margin-top:8px;"><strong>Report integrity:</strong> Generated {{ generated_at }} · Investigation ID {{ alert_id }} · FreightGuard AI v0.1</p>
+</div>
+
+<div class="footer">
+  <span>FreightGuard AI · Agentic SOC for Logistics SMBs</span>
+  <span>{{ alert_id }} · {{ generated_at }}</span>
+  <span>CONFIDENTIAL — INCIDENT REPORT</span>
+</div>
+
+</body>
+</html>

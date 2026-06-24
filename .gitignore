@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Environment / secrets
+backend/.env
+.env
+
+# Databases
+*.db
+*.sqlite
+
+# Node
+dashboard/node_modules/
+
+# Build output
+dashboard/dist/
+dashboard/.vite/
+
+# macOS
+.DS_Store
+
+# Evaluation output (large, reproducible)
+backend/ablation_results.json

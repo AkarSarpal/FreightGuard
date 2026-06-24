@@ -1,0 +1,374 @@
+{
+  "version": "1.0",
+  "description": "FreightGuard AI logistics-specific threat intelligence knowledge base. Attack patterns sourced from FBI IC3 BEC reports, CISA logistics advisories, and Verizon DBIR transport sector data. Specificity is at signal level — exact observable patterns, not generic descriptions.",
+  "attack_patterns": [
+    {
+      "id": "FG-001",
+      "name": "TMS Credential Stuffing / Account Takeover",
+      "mitre_attack": ["T1110.004", "T1078"],
+      "severity": "critical",
+      "category": "initial_access",
+      "logistics_context": "TMS portals are primary targets because they hold shipment manifests, carrier accounts, and payment instructions. Most SMB TMS systems lack MFA and rate-limiting. A successful takeover gives an attacker cargo diversion capability and BEC escalation paths.",
+      "observable_signals": {
+        "primary": [
+          "40+ failed login attempts to TMS portal from a single IP or /24 subnet within 10 minutes",
+          "1 successful login following a burst of failures from the same IP range",
+          "Login from known Tor exit node or datacenter IP (not residential)",
+          "Login to account not seen in 7+ days immediately following brute-force burst"
+        ],
+        "secondary": [
+          "Successful login from geography inconsistent with company operations",
+          "Session duration < 3 minutes after successful login (automated enumeration)",
+          "Immediate bulk access to shipment records after login (>20 records in <60 seconds)",
+          "Account accessed outside normal business hours (before 07:00 or after 20:00 local)"
+        ],
+        "false_positive_indicators": [
+          "VPN exit node in use — check if company has known VPN IP ranges",
+          "IT admin performing scheduled bulk export (verify against change calendar)",
+          "Password reset followed by successful login (verify reset timestamp aligns)"
+        ]
+      },
+      "demo_signal": "47 failed logins from 185.220.101.9 followed by 1 success; AbuseIPDB 98% confidence Tor exit node; account dispatcher_mk; 3 high-value shipment manifests accessed within 90 seconds",
+      "business_impact_template": "Account {account} has accessed {shipment_count} shipments with combined value £{total_value}. Cargo details including collection addresses for {high_risk_commodities} shipments are now potentially known to the attacker.",
+      "recommended_response": ["Suspend compromised account immediately", "Force password reset on all dispatcher accounts", "Notify carrier contacts for accessed shipments", "Check for downstream BEC emails using carrier payment details"],
+      "triage_questions": [
+        "Did the successful login account access any shipment manifests or carrier payment details?",
+        "Is the source IP in AbuseIPDB or VirusTotal threat feeds?",
+        "Has this account been accessed from this IP or geography before (90-day baseline)?",
+        "Are there any outbound emails from this account in the 30 minutes following the login?"
+      ]
+    },
+    {
+      "id": "FG-002",
+      "name": "Business Email Compromise — Freight Invoice Fraud",
+      "mitre_attack": ["T1566.002", "T1534"],
+      "severity": "critical",
+      "category": "financial_fraud",
+      "logistics_context": "The most financially damaging attack in logistics. Average loss £150K–500K per incident. Attacker registers a lookalike domain for a carrier, broker, or supplier, then sends a payment instruction change email — often timed to coincide with new carrier onboarding or just before invoice due date. Detection window is narrow: typically 48–72 hours before payment is processed.",
+      "observable_signals": {
+        "primary": [
+          "Payment instruction or bank account change email from domain registered <90 days ago",
+          "Domain name with Levenshtein distance ≤3 from a known carrier domain in the database",
+          "SPF record absent or DKIM signature missing/invalid",
+          "Email contains payment urgency language: 'urgent', 'immediate', 'overdue', 'final notice', 'new banking details'",
+          "Payment instruction email arrives within 48 hours of new carrier onboarding"
+        ],
+        "secondary": [
+          "Email header shows different Reply-To domain from From domain",
+          "DMARC policy on sender domain is 'none' or absent",
+          "Carrier not in existing AP supplier database",
+          "Email sent outside business hours of carrier's registered country"
+        ],
+        "false_positive_indicators": [
+          "Carrier recently rebranded and legitimately uses new domain — verify via phone call to existing contact",
+          "Domain age < 90 days but company is a legitimately new trading partner (check against first invoice date)"
+        ]
+      },
+      "demo_signal": "Email from payments@swift-carriers-eu.com requesting bank account change for carrier Swift Carriers; domain registered 12 days ago; no SPF; Levenshtein distance 2 from swiftcarriers.eu in carrier DB; payment urgency score 0.87",
+      "business_impact_template": "If processed, payment of £{payment_amount} to carrier {carrier_name} would be redirected to an attacker-controlled account. Estimated financial exposure: £{payment_amount}.",
+      "recommended_response": ["Block sending domain at email gateway", "Do not process payment instruction", "Verify bank details change via phone using number from existing records (not email)", "Report to Action Fraud (UK) or IC3 (US)"],
+      "triage_questions": [
+        "What is the registration date and registrar of the sending domain?",
+        "Does the sending domain pass SPF, DKIM, and DMARC checks?",
+        "What is the Levenshtein distance from the sending domain to known carrier domains?",
+        "Is there an open invoice or payment due for this carrier?",
+        "Was this carrier onboarded in the last 30 days?"
+      ]
+    },
+    {
+      "id": "FG-003",
+      "name": "Ransomware Deployment via RDP / EDI Port",
+      "mitre_attack": ["T1021.001", "T1486", "T1082"],
+      "severity": "critical",
+      "category": "ransomware",
+      "logistics_context": "Freight companies expose RDP for dispatcher remote access and legacy EDI ports (4080, 4443, 8443) for partner connectivity. These are primary ransomware entry points. Attackers typically spend 12–72 hours in reconnaissance (file share enumeration, backup location discovery) before deploying ransomware to maximise encryption coverage and recovery cost.",
+      "observable_signals": {
+        "primary": [
+          "RDP (port 3389) successful login from external IP not in known VPN or office range",
+          "Mass file enumeration (>500 file stat operations/minute) on mapped network drives after RDP login",
+          "Legacy EDI port (4080, 4443, 8443) connection followed by process creation on server",
+          "Shadow copy deletion commands (vssadmin, wmic shadowcopy, bcdedit /set recoveryenabled no)",
+          "Backup software process termination or backup job cancellation"
+        ],
+        "secondary": [
+          "New admin account creation within 60 minutes of external RDP login",
+          "Lateral movement via PsExec, WMI, or SMB from dispatcher workstation to server",
+          "Large volume of SMB connections from single host to multiple file server paths",
+          "Antivirus/EDR process termination attempts"
+        ],
+        "false_positive_indicators": [
+          "Scheduled backup jobs that enumerate files — correlate with backup schedule",
+          "IT admin RDP from home — check against known admin home IP history"
+        ]
+      },
+      "demo_signal": "RDP login from 194.165.16.11 (not in known IP baseline) at 02:14; within 8 minutes: 2,400 file stat operations on \\\\fileserver\\operations; wmic shadowcopy delete executed at 02:22",
+      "business_impact_template": "Ransomware pre-deployment indicators detected. If deployment succeeds: estimated {affected_systems} systems encrypted, fleet halt cost £{daily_halt_cost}/day. Backup coverage: {backup_status}.",
+      "recommended_response": ["Isolate affected workstation from network immediately", "Block source IP at perimeter firewall", "Verify backup integrity before any recovery attempt", "Do not pay ransom without consulting law enforcement"],
+      "triage_questions": [
+        "Is the RDP source IP in the company's known IP baseline (VPN, offices)?",
+        "Are shadow copy or backup deletion commands present in Sysmon logs?",
+        "What file shares has the process touched since the RDP login?",
+        "Is there lateral movement to any server or backup system?"
+      ]
+    },
+    {
+      "id": "FG-004",
+      "name": "Cargo Theft via Route Data Exfiltration",
+      "mitre_attack": ["T1530", "T1567", "T1213"],
+      "severity": "high",
+      "category": "data_exfiltration",
+      "logistics_context": "Organised crime groups compromise logistics IT systems 12–72 hours before a planned physical cargo theft. They specifically filter for high-value commodity types — electronics, pharmaceuticals, luxury goods, precious metals — and extract collection addresses and vehicle registration numbers. The attack is often via TMS API abuse or a compromised dispatcher account.",
+      "observable_signals": {
+        "primary": [
+          "Bulk TMS API export (>50 records) filtered by commodity type containing: electronics, pharma, jewellery, luxury, medical, aerospace",
+          "Shipment manifest downloads filtered by collection postcode or route corridor",
+          "TMS report generation for vehicle registration data outside normal reporting schedule",
+          "API queries with unusual field selection (collection_address, vehicle_reg, driver_name, cargo_value) — not normal operational queries"
+        ],
+        "secondary": [
+          "Export via user account with no prior bulk-export history",
+          "Export immediately followed by account inactivity (session ends, no further TMS use)",
+          "Same query repeated from multiple accounts within 24 hours (credential sharing or multi-account compromise)"
+        ],
+        "false_positive_indicators": [
+          "Scheduled insurance reporting — check against report schedule",
+          "Customer cargo manifest request — verify against CRM record",
+          "Month-end operational reporting — correlate with finance calendar"
+        ]
+      },
+      "demo_signal": "API query from account logistics_api_user at 23:40: GET /shipments?commodity_type=electronics,pharmaceuticals&fields=collection_address,vehicle_reg,cargo_value&limit=500; 127 records returned; session terminated 4 minutes later",
+      "business_impact_template": "Bulk export of {record_count} high-value shipment records ({commodity_types}). Combined cargo value at risk: £{total_value}. {upcoming_collections} collections scheduled in next 24 hours on exposed routes.",
+      "recommended_response": ["Revoke API credentials and rotate all TMS API keys", "Notify physical security/operations of potentially compromised routes", "Contact carriers for affected shipments to vary routes and timing", "Report to freight trade association and police"],
+      "triage_questions": [
+        "What commodity types were queried?",
+        "How many records were returned and what fields were included?",
+        "Is this account's export volume consistent with its 90-day history?",
+        "Are there upcoming physical collections on the extracted routes within 72 hours?"
+      ]
+    },
+    {
+      "id": "FG-005",
+      "name": "Supply Chain Partner Portal Compromise",
+      "mitre_attack": ["T1078.004", "T1195", "T1199"],
+      "severity": "high",
+      "category": "supply_chain",
+      "logistics_context": "EDI and customer portal credentials for trading partners (suppliers, consignees, brokers) are frequently poorly managed and reused. An attacker who compromises a partner's credentials can submit fraudulent shipment orders, inject false delivery confirmations, or access consignee data. The trusted-partner relationship means traffic bypasses most perimeter controls and SIEM baselines.",
+      "observable_signals": {
+        "primary": [
+          "EDI partner submitting >2× their 90-day mean daily order volume in a single session",
+          "EDI session from IP address not seen in partner's 90-day baseline",
+          "Order submission outside partner's historical transaction time window (e.g., 03:00 when partner always submits 08:00–17:00)",
+          "Shipment orders for commodity types not historically traded with this partner",
+          "Multiple consignee addresses changed on existing orders within a short window"
+        ],
+        "secondary": [
+          "Partner portal login with valid credentials from a different country than partner registration",
+          "Rapid successive submissions faster than manual entry would allow (>10 orders/minute)",
+          "Orders with unusually high declared value compared to partner's historical average"
+        ],
+        "false_positive_indicators": [
+          "Partner seasonal volume spike — check against prior year same-period data",
+          "Partner IT migration to new IP range — expect prior notification",
+          "Emergency shipment batch during crisis (flood, supply disruption) — verify via phone"
+        ]
+      },
+      "demo_signal": "EDI partner GlobalParts Ltd (SCAC: GLPT) submitted 47 orders at 03:15 from 91.108.4.0/22 (Telegram datacenter range); 90-day mean is 8 orders/day; orders target new consignee addresses not in GLPT history",
+      "business_impact_template": "Partner {partner_name} submitted {order_count} anomalous orders ({baseline_multiple}× baseline) from an unrecognised IP. {suspicious_orders} orders flagged for unusual consignee addresses. Potential fraudulent shipment value: £{estimated_value}.",
+      "recommended_response": ["Suspend partner portal access pending verification", "Contact partner's primary contact via phone (not email — potential account compromise)", "Place all anomalous orders on hold pending manual verification", "Review all orders submitted from the anomalous IP"],
+      "triage_questions": [
+        "How does today's submission volume compare to this partner's 90-day baseline?",
+        "Is the source IP in this partner's known IP baseline?",
+        "Are the consignee addresses consistent with this partner's historical trading patterns?",
+        "What time is it in the partner's registered country — is this within business hours?"
+      ]
+    },
+    {
+      "id": "FG-006",
+      "name": "Driver App Credential Harvest",
+      "mitre_attack": ["T1110.001", "T1539", "T1565.001"],
+      "severity": "medium",
+      "category": "account_compromise",
+      "logistics_context": "Driver mobile apps (Samsara, Geotab, proprietary delivery apps) typically use email/password authentication with no MFA. Phishing campaigns targeting driver email accounts are common — drivers use personal email on company apps and are less security-aware than office staff. A compromised driver account can alter proof-of-delivery records, redirect shipments, or expose customer delivery instructions.",
+      "observable_signals": {
+        "primary": [
+          "Driver account login from two geographically impossible locations within 30 minutes (velocity check)",
+          "Proof-of-delivery record modified >2 hours after original submission",
+          "Delivery address change on in-transit shipment not initiated by dispatch",
+          "Driver app API call volume >5× normal for account (automated enumeration)",
+          "Login from device ID not in driver's registered device list"
+        ],
+        "secondary": [
+          "POD photo upload metadata shows location inconsistent with delivery address",
+          "Multiple delivery status changes reversed within short period",
+          "Driver account used to access customer delivery instructions for shipments not on that driver's manifest"
+        ],
+        "false_positive_indicators": [
+          "Driver uses personal and work phone (two devices, legitimate use)",
+          "Driver logs in from home to check schedule (non-operational location, but legitimate)",
+          "Dispatcher correcting a POD error on behalf of driver"
+        ]
+      },
+      "demo_signal": "Driver account drv_TH29 logged in from Birmingham (07:32) and Rotterdam (07:58) — 26 minutes apart, physically impossible; Rotterdam login modified 3 POD records",
+      "business_impact_template": "Driver account {account} shows impossible travel. {modified_pods} proof-of-delivery records modified from anomalous location. Affected shipments: {shipment_refs}.",
+      "recommended_response": ["Force logout all sessions for compromised driver account", "Lock account pending verification", "Review and potentially reverse POD modifications", "Notify customer for affected deliveries"],
+      "triage_questions": [
+        "What is the distance and travel time between the two login locations?",
+        "Were any POD records, delivery addresses, or shipment statuses modified from the anomalous location?",
+        "Is this driver's account registered on more than one device?"
+      ]
+    },
+    {
+      "id": "FG-007",
+      "name": "EDI Message Injection / Manipulation",
+      "mitre_attack": ["T1565.002", "T1190"],
+      "severity": "high",
+      "category": "data_manipulation",
+      "logistics_context": "Legacy EDI systems (AS2, VAN-based X12/EDIFACT) often lack message-level authentication. An attacker with network access to the EDI channel can inject fraudulent 850 (Purchase Order), 856 (Advance Ship Notice), or 214 (Transportation Carrier Shipment Status) messages. This enables ghost shipments, false delivery confirmations, and payment fraud.",
+      "observable_signals": {
+        "primary": [
+          "EDI message received with valid SCAC/ISA credentials but from an IP not in partner's AS2 endpoint list",
+          "850/856 message with ISA Control Number out of expected sequence",
+          "214 status message claiming delivery for a shipment still showing in-transit in TMS",
+          "EDI message volume spike on a port not used in normal operations (new AS2 partner endpoint)"
+        ],
+        "secondary": [
+          "EDI functional acknowledgement (997) failures spiking — may indicate injection attempts being rejected",
+          "Duplicate ISA Control Numbers within same trading day",
+          "EDI message timestamp more than 4 hours before receipt (replay attack indicator)"
+        ],
+        "false_positive_indicators": [
+          "Trading partner system migration — new AS2 endpoint notified in advance",
+          "Test messages from partner UAT environment — check against scheduled test windows"
+        ]
+      },
+      "demo_signal": "214 status message received claiming delivery of PRO# 847291 at 14:32; TMS shows shipment currently at consolidation hub 80 miles from consignee; message source IP not in partner AS2 endpoint registry",
+      "business_impact_template": "Fraudulent EDI message detected for shipment {pro_number}. If acted upon: {business_consequence}.",
+      "recommended_response": ["Quarantine and do not process anomalous EDI message", "Verify shipment status via carrier direct contact", "Audit EDI endpoint access logs for the past 24 hours"],
+      "triage_questions": [
+        "Is the source IP in the trading partner's registered AS2 endpoint list?",
+        "Does the ISA Control Number match the expected sequence for this partner?",
+        "Does the claimed status match current TMS tracking data?"
+      ]
+    },
+    {
+      "id": "FG-008",
+      "name": "TMS API Scraping / Reconnaissance",
+      "mitre_attack": ["T1595.002", "T1190"],
+      "severity": "medium",
+      "category": "reconnaissance",
+      "logistics_context": "Publicly accessible or weakly authenticated TMS APIs are scraped by competitors, fraudsters, and criminal groups to map a company's carrier relationships, shipment volumes, and customer base. This intelligence is used to target BEC attacks more credibly (attacker knows which carriers the company uses) or to plan cargo theft operations.",
+      "observable_signals": {
+        "primary": [
+          "API request rate >100 requests/minute from single IP or IP range — above normal operational threshold",
+          "Sequential resource ID enumeration (GET /shipments/10001, /10002, /10003...)",
+          "API requests for endpoint paths not used by any legitimate client in 90-day baseline",
+          "403/404 error rate >40% across API session (probing for undocumented endpoints)"
+        ],
+        "secondary": [
+          "User-Agent string associated with scanning tools (curl, python-requests without custom UA, Scrapy)",
+          "API key used from IP not associated with that key's historical use",
+          "Requests to deprecated or internal API versions (v1, /internal/, /admin/)"
+        ],
+        "false_positive_indicators": [
+          "New integration partner running initial data sync — expect high volume briefly",
+          "Developer testing in production (poor practice but common) — verify against dev team"
+        ]
+      },
+      "demo_signal": "API key KEY_9f3a logged 847 requests in 8 minutes from 45.33.32.156 (Linode); sequential GET /api/v1/shipments/{id} from 88000 to 88847; 312 requests returned 404; key normally used from 192.168.1.0/24",
+      "business_impact_template": "TMS API scraped — {records_accessed} shipment records potentially extracted. Exposed data includes carrier relationships, shipment routes, and customer base. This intelligence may be used to craft targeted BEC attacks.",
+      "recommended_response": ["Revoke compromised API key immediately", "Review what data was accessible to that key", "Implement rate limiting if not present", "Monitor for BEC emails referencing specific carriers seen in scraped data"],
+      "triage_questions": [
+        "What data was accessible to the API key in use?",
+        "Is the source IP associated with known scanning or hosting infrastructure?",
+        "What is the request pattern — sequential ID enumeration or operational queries?"
+      ]
+    },
+    {
+      "id": "FG-009",
+      "name": "Warehouse Management System (WMS) Insider Threat",
+      "mitre_attack": ["T1078", "T1530", "T1565.001"],
+      "severity": "medium",
+      "category": "insider_threat",
+      "logistics_context": "WMS systems in distribution and 3PL environments are operated by warehouse staff with relatively broad data access. Insider threats typically manifest as inventory shrinkage (stock records modified to cover physical theft) or customer data exfiltration (bulk download of consignee addresses for resale). Access patterns differ from external attacks — activity happens during normal hours from known IPs.",
+      "observable_signals": {
+        "primary": [
+          "Bulk inventory adjustment entries (>10 line items) by a single operator without corresponding inbound/outbound order",
+          "Stock count discrepancy report suppressed or not submitted on scheduled date",
+          "Bulk export of customer/consignee records by warehouse operator role (not normal function)",
+          "WMS login and activity during employee's scheduled time off (annual leave, sick leave)"
+        ],
+        "secondary": [
+          "Repeated small inventory adjustments for same SKU across multiple sessions (pattern of deliberate shrinkage)",
+          "Operator accessing WMS locations outside their assigned zone",
+          "Print job for address labels outside of normal fulfilment workflow"
+        ],
+        "false_positive_indicators": [
+          "Cycle count adjustments — expected and should appear in WMS cycle count records",
+          "Manager accessing records on behalf of absent employee — verify with HR"
+        ]
+      },
+      "demo_signal": "Operator wms_GR04 made 23 inventory adjustment entries across 8 high-value SKUs (electronics accessories) over 3 sessions; no corresponding inbound orders; operator is scheduled on annual leave this week",
+      "business_impact_template": "Suspicious inventory adjustments by {account} for {sku_count} SKUs with estimated stock value £{stock_value}. Operator is {employment_status}.",
+      "recommended_response": ["Conduct immediate physical stock count for affected SKUs", "Preserve WMS audit logs before any HR action", "Review CCTV for warehouse zones where adjustments were made"],
+      "triage_questions": [
+        "Are there corresponding inbound or outbound orders that would explain these adjustments?",
+        "Is this operator currently scheduled to be at work?",
+        "What is the pattern of adjustments — random or targeting specific high-value SKUs?"
+      ]
+    },
+    {
+      "id": "FG-010",
+      "name": "Office 365 Account Compromise — Logistics Account",
+      "mitre_attack": ["T1078.004", "T1114", "T1566.002"],
+      "severity": "high",
+      "category": "account_compromise",
+      "logistics_context": "Logistics companies are heavy Microsoft 365 users for email, Teams, and SharePoint (carrier contracts, shipment documents). A compromised O365 account gives an attacker access to email threads with carrier payment details, historical invoices, and customer data. The primary use is escalation to BEC fraud — the attacker reads the target's email history to craft a convincing payment instruction.",
+      "observable_signals": {
+        "primary": [
+          "O365 login from IP in threat feed or with AbuseIPDB score >70",
+          "O365 login from country not in company's operational geography",
+          "Inbox rule created to forward emails to external address or move to deleted items",
+          "Mass email download via IMAP/EWS (>200 messages in <5 minutes)",
+          "Login from anonymising infrastructure (Tor, VPN with datacenter ASN)"
+        ],
+        "secondary": [
+          "O365 login with valid credentials immediately after failed attempts from same IP (credential stuffing)",
+          "Audit log access for admin account (attacker checking detection coverage)",
+          "New OAuth application granted mail.read permissions"
+        ],
+        "false_positive_indicators": [
+          "Employee travelling internationally — correlate with HR travel records",
+          "New email client configured — check against helpdesk tickets"
+        ]
+      },
+      "demo_signal": "O365 account accounts@freightco.com logged in from 91.108.56.0 (Telegram infrastructure, AbuseIPDB 94%); inbox rule created 3 minutes later: forward all emails with subject containing 'invoice' OR 'payment' to external address g.smith.finance@proton.me",
+      "business_impact_template": "O365 account {account} compromised. Inbox forwarding rule active — all {keyword} emails being exfiltrated. Account has access to: {data_accessible}. High BEC escalation risk.",
+      "recommended_response": ["Revoke all O365 sessions immediately", "Remove malicious inbox rules", "Enable MFA on account", "Review all emails sent from account in past 7 days for BEC attempts", "Check for any payment instruction emails sent during compromise window"],
+      "triage_questions": [
+        "Were any inbox forwarding rules created after the anomalous login?",
+        "What emails were accessed or downloaded during the session?",
+        "Has any payment instruction email been sent from this account since the login?",
+        "Does the account have access to carrier payment records or banking details?"
+      ]
+    }
+  ],
+  "normal_baselines": {
+    "description": "What 'normal' looks like in a logistics SMB environment. Use these to contextualise signals — deviation from baseline is an indicator, not the signal itself.",
+    "tms_login_patterns": {
+      "dispatcher": "08:00–19:00 local time, Monday–Saturday, from office or known VPN IPs",
+      "management": "Variable hours, often mobile, from known personal IP ranges",
+      "api_integrations": "24/7, from fixed IP ranges, high volume but consistent patterns",
+      "normal_session_duration_minutes": {"min": 15, "max": 480}
+    },
+    "edi_transaction_patterns": {
+      "batch_windows": "Most partners batch at 06:00, 12:00, 18:00 — real-time EDI is uncommon for SMBs",
+      "volume_variability": "Monday 20–30% above weekly mean; Friday 15% above; weekend minimal",
+      "peak_season": "Pre-Christmas (Nov–Dec): 2–3× normal volume is expected"
+    },
+    "shipment_record_access": {
+      "dispatcher_typical_records_per_session": "20–80 records",
+      "bulk_export_threshold": "Exports >200 records should be verified — typical operational need is low",
+      "high_risk_commodity_keywords": ["electronics", "pharmaceutical", "pharma", "jewellery", "jewelry", "luxury", "precious", "medical", "aerospace", "semiconductor", "watch", "mobile", "laptop"]
+    }
+  }
+}

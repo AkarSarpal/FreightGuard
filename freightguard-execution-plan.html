@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreightGuard AI — SOC Agent for Logistics SMBs · Execution Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#0a0f1e;
+  --navy2:#0d1426;
+  --navy3:#111c35;
+  --navy4:#162040;
+  --panel:#1a2544;
+  --panel2:#1f2e52;
+  --wire:#263660;
+  --wire2:#334880;
+  --amber:#f5a623;
+  --amber2:#fbbf24;
+  --amber-glow:rgba(245,166,35,0.12);
+  --amber-border:rgba(245,166,35,0.2);
+  --text:#e8edf8;
+  --text2:#9aaac8;
+  --text3:#5a6f9a;
+  --green:#22c55e;
+  --green-g:rgba(34,197,94,0.1);
+  --red:#ef4444;
+  --red-g:rgba(239,68,68,0.1);
+  --blue:#60a5fa;
+  --blue-g:rgba(96,165,250,0.1);
+  --orange:#f97316;
+  --orange-g:rgba(249,115,22,0.1);
+  --mono:'JetBrains Mono',monospace;
+  --sans:'Inter',sans-serif;
+  --r:6px;
+  --r2:12px;
+}
+html{scroll-behavior:smooth;}
+body{font-family:var(--sans);background:var(--navy);color:var(--text);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;}
+
+/* ── NAV ── */
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(10,15,30,0.96);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--wire);
+  padding:0 40px;height:50px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text);}
+.logo-icon{width:28px;height:28px;background:var(--amber);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.nav-links{display:flex;gap:28px;}
+.nav-links a{font-size:12px;color:var(--text3);text-decoration:none;font-weight:500;letter-spacing:0.02em;transition:color .15s;}
+.nav-links a:hover{color:var(--text);}
+.nav-badge{font-family:var(--mono);font-size:10px;background:var(--amber-glow);color:var(--amber);border:1px solid var(--amber-border);padding:3px 10px;border-radius:20px;font-weight:600;}
+
+/* ── HERO ── */
+.hero{
+  max-width:1120px;margin:0 auto;
+  padding:76px 40px 64px;
+  display:grid;grid-template-columns:1fr 480px;gap:60px;align-items:start;
+}
+.kicker{
+  font-family:var(--mono);font-size:11px;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--amber);margin-bottom:18px;
+  display:flex;align-items:center;gap:10px;
+}
+.kicker::before{content:'';display:block;width:24px;height:1px;background:var(--amber);}
+h1{font-size:clamp(2rem,3.8vw,3.1rem);font-weight:700;letter-spacing:-0.04em;line-height:1.07;margin-bottom:20px;}
+h1 .hl{color:var(--amber);}
+.hero-p{font-size:15.5px;color:var(--text2);line-height:1.8;max-width:500px;margin-bottom:28px;}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{font-family:var(--mono);font-size:11px;background:var(--panel);border:1px solid var(--wire);color:var(--text2);padding:4px 12px;border-radius:20px;}
+
+/* ── THREAT TRACKER (signature element) ── */
+.tracker{background:var(--panel);border:1px solid var(--wire);border-radius:var(--r2);overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,0.5);}
+.tracker-bar{
+  background:var(--panel2);border-bottom:1px solid var(--wire);
+  padding:11px 16px;display:flex;align-items:center;justify-content:space-between;
+}
+.tracker-bar-left{display:flex;align-items:center;gap:10px;}
+.tracker-id{font-family:var(--mono);font-size:11px;color:var(--text3);}
+.tracker-status{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--amber);background:var(--amber-glow);border:1px solid var(--amber-border);padding:2px 8px;border-radius:3px;display:flex;align-items:center;gap:5px;}
+.t-pulse{width:6px;height:6px;border-radius:50%;background:var(--amber);animation:tpulse 1.4s ease-in-out infinite;}
+@keyframes tpulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.tracker-alert{font-family:var(--mono);font-size:10px;color:var(--red);background:var(--red-g);border:1px solid rgba(239,68,68,0.2);padding:2px 8px;border-radius:3px;}
+
+/* shipment-tracking-style investigation steps */
+.track-body{padding:18px 20px;}
+.track-step{display:grid;grid-template-columns:20px 1fr;gap:0 12px;margin-bottom:0;}
+.track-left{display:flex;flex-direction:column;align-items:center;}
+.track-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+.track-dot.done{background:var(--green);}
+.track-dot.active{background:var(--amber);animation:tpulse 1.2s ease-in-out infinite;}
+.track-dot.pending{background:var(--wire2);border:2px solid var(--wire);}
+.track-line{width:1px;flex:1;background:var(--wire);margin:3px 0;}
+.track-content{padding-bottom:16px;}
+.track-time{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:2px;}
+.track-title{font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.track-detail{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.55;}
+.track-found{color:var(--green);}
+.track-warn{color:var(--amber);}
+.track-crit{color:var(--red);font-weight:600;}
+.track-footer{border-top:1px solid var(--wire);padding:14px 20px;background:rgba(239,68,68,0.04);}
+.track-verdict{display:flex;align-items:center;justify-content:space-between;}
+.verdict-label{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--red);display:flex;align-items:center;gap:6px;}
+.verdict-action{font-family:var(--mono);font-size:11px;color:var(--amber);cursor:pointer;background:var(--amber-glow);border:1px solid var(--amber-border);padding:5px 12px;border-radius:4px;}
+
+/* ── SHARED LAYOUT ── */
+.container{max-width:1120px;margin:0 auto;padding:0 40px;}
+.section{padding:72px 0 0;}
+.sec-label{font-family:var(--mono);font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--text3);display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--wire);}
+h2{font-size:1.65rem;font-weight:700;letter-spacing:-0.03em;color:var(--text);}
+.sec-sub{font-size:15px;color:var(--text2);margin-top:8px;max-width:600px;line-height:1.75;}
+
+/* ── WHY LOGISTICS ── */
+.why-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:28px;}
+.why-card{background:var(--panel);border:1px solid var(--wire);border-radius:var(--r2);padding:22px;}
+.why-icon{font-size:22px;margin-bottom:12px;}
+.why-card h4{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.why-card p{font-size:12.5px;color:var(--text2);line-height:1.65;}
+.stat-callout{font-family:var(--mono);font-size:22px;font-weight:600;color:var(--amber);display:block;margin-bottom:4px;}
+
+/* ── ATTACK SURFACE ── */
+.attacks-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:28px;}
+.attack-card{background:var(--panel);border:1px solid var(--wire);border-radius:var(--r2);padding:20px;border-left:3px solid transparent;transition:border-color .2s;}
+.attack-card.c1{border-left-color:var(--red);}
+.attack-card.c2{border-left-color:var(--orange);}
+.attack-card.c3{border-left-color:var(--amber);}
+.attack-card.c4{border-left-color:var(--blue);}
+.attack-card.c5{border-left-color:var(--green);}
+.attack-card.c6{border-left-color:#a855f7;}
+.atk-sev{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;padding:2px 8px;border-radius:3px;display:inline-block;margin-bottom:10px;}
+.sev-crit{background:var(--red-g);color:var(--red);}
+.sev-high{background:var(--orange-g);color:var(--orange);}
+.sev-med{background:var(--amber-glow);color:var(--amber);}
+.attack-card h4{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.attack-card p{font-size:12px;color:var(--text2);line-height:1.6;}
+.attack-example{margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--amber);background:var(--amber-glow);padding:8px 10px;border-radius:4px;line-height:1.5;}
+
+/* ── ARCHITECTURE ── */
+.arch-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:28px;}
+.arch-layer{background:var(--panel);border:1px solid var(--wire);border-radius:var(--r2);padding:22px;}
+.layer-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--wire);}
+.layer-num{font-family:var(--mono);font-size:11px;font-weight:600;width:24px;height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;}
+.layer-title{font-size:14px;font-weight:600;color:var(--text);}
+.layer-body p{font-size:12.5px;color:var(--text2);line-height:1.65;margin-bottom:10px;}
+.layer-tags{display:flex;flex-wrap:wrap;gap:5px;}
+.ltag{font-family:var(--mono);font-size:10px;background:var(--navy3);border:1px solid var(--wire);border-radius:3px;padding:2px 7px;color:var(--text3);}
+
+/* agent flow */
+.agent-flow{background:var(--panel);border:1px solid var(--wire);border-radius:var(--r2);overflow:hidden;margin-top:10px;}
+.af-title{background:var(--panel2);padding:12px 20px;font-family:var(--mono);font-size:11px;color:var(--text3);border-bottom:1px solid var(--wire);}
+.af-nodes{display:grid;grid-template-columns:repeat(4,1fr);gap:0;}
+.af-node{padding:18px 16px;border-right:1px solid var(--wire);}
+.af-node:last-child{border-right:none;}
+.af-n-label{font-family:var(--mono);font-size:9px;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:6px;}
+.af-node h5{font-size:13px;font-weight:600;color:var(--text);margin-bottom:5px;}
+.af-node p{font-size:11.5px;color:var(--text2);line-height:1.55;}
+
+/* ── FEATURES ── */
+.features-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:28px;}
+.feat-card{background:var(--panel);border:1px solid var(--wire);border-radius:var(--r2);padding:22px;position:relative;overflow:hidden;}
+.feat-card.new::after{content:'NEW';position:absolute;top:12px;right:12px;font-family:var(--mono);font-size:9px;font-weight:600;color:var(--amber);background:var(--amber-glow);border:1px solid var(--amber-border);padding:2px 7px;border-radius:3px;}
+.feat-icon{font-size:20px;margin-bottom:12px;}
+.feat-card h4{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.feat-card p{font-size:12px;color:var(--text2);line-height:1.65;}
+
+/* ── TIMELINE ── */
+.tl{display:flex;flex-direction:column;}
+.tl-row{display:grid;grid-template-columns:120px 1fr;gap:20px;padding:22px 0;border-bottom:1px solid var(--wire);}
+.tl-row:last-child{border-bottom:none;}
+.tl-w{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--text3);letter-spacing:0.05em;padding-top:2px;}
+.tl-body h4{font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.tl-body p{font-size:13px;color:var(--text2);line-height:1.7;}
+.tl-del{margin-top:10px;display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;color:var(--green);background:var(--green-g);border:1px solid rgba(34,197,94,0.2);border-radius:4px;padding:4px 10px;}
+.tl-del::before{content:'✓';}
+.tl-note{margin-top:8px;padding:10px 12px;background:var(--amber-glow);border:1px solid var(--amber-border);border-radius:5px;font-size:12px;color:#c8860a;line-height:1.6;}
+
+/* ── DEMO ── */
+.demo-layout{display:grid;grid-template-columns:1fr 420px;gap:28px;margin-top:28px;}
+.demo-steps{display:flex;flex-direction:column;counter-reset:step;}
+.demo-step{display:grid;grid-template-columns:44px 1fr;padding:20px 0;border-bottom:1px solid var(--wire);counter-increment:step;}
+.demo-step:last-child{border-bottom:none;}
+.ds-n{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--wire2);padding-top:2px;}
+.ds-n::before{content:counter(step,decimal-leading-zero);}
+.ds-b h4{font-size:14px;font-weight:600;color:var(--text);margin-bottom:5px;}
+.ds-b p{font-size:12.5px;color:var(--text2);line-height:1.7;}
+.ds-note{margin-top:8px;padding:9px 12px;background:var(--amber-glow);border-left:3px solid var(--amber);border-radius:4px;font-size:12px;color:#c8860a;line-height:1.6;}
+.demo-aside{display:flex;flex-direction:column;gap:10px;}
+
+/* incident card */
+.incident-card{background:var(--panel);border:1px solid var(--wire);border-radius:var(--r2);overflow:hidden;}
+.ic-head{background:var(--panel2);padding:12px 16px;border-bottom:1px solid var(--wire);display:flex;justify-content:space-between;align-items:center;}
+.ic-head-title{font-family:var(--mono);font-size:11px;color:var(--text3);}
+.ic-sev{font-family:var(--mono);font-size:10px;font-weight:600;padding:2px 8px;border-radius:3px;}
+.ic-body{padding:14px 16px;}
+.ic-row{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+.ic-row:last-child{border-bottom:none;}
+.ic-key{font-family:var(--mono);font-size:11px;color:var(--text3);}
+.ic-val{font-size:12px;color:var(--text);}
+.ic-val.amber{color:var(--amber);}
+.ic-val.red{color:var(--red);}
+.ic-val.green{color:var(--green);}
+
+/* ── STACK ── */
+.stack-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);border:1px solid var(--wire);border-radius:var(--r2);overflow:hidden;margin-top:28px;}
+.stack-table th{font-family:var(--mono);font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);padding:11px 18px;background:var(--panel2);border-bottom:1px solid var(--wire);text-align:left;font-weight:600;}
+.stack-table td{padding:12px 18px;border-bottom:1px solid var(--wire);font-size:13px;color:var(--text2);vertical-align:top;line-height:1.6;}
+.stack-table tr:last-child td{border-bottom:none;}
+.stack-table tr:hover td{background:rgba(255,255,255,0.015);}
+.stack-table td:first-child{font-family:var(--mono);font-size:11px;color:var(--text3);width:140px;}
+.pkg{display:inline-block;font-family:var(--mono);font-size:11px;background:var(--navy3);border:1px solid var(--wire);border-radius:3px;padding:2px 7px;color:var(--text2);margin:1px;}
+
+/* ── RISKS ── */
+.risks-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:28px;}
+.risk-card{background:var(--panel);border:1px solid var(--wire);border-radius:var(--r2);padding:20px 22px;}
+.risk-card h4{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.risk-card p{font-size:12px;color:var(--text2);line-height:1.65;}
+.mit{margin-top:10px;padding:9px 12px;background:var(--green-g);border:1px solid rgba(34,197,94,0.18);border-radius:5px;font-size:12px;color:var(--green);line-height:1.6;}
+.mit::before{content:'Mitigation: ';font-weight:600;}
+
+/* ── DIFFERENTIATION ── */
+.diff-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);border:1px solid var(--wire);border-radius:var(--r2);overflow:hidden;margin-top:28px;}
+.diff-table th{font-family:var(--mono);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);padding:11px 18px;background:var(--panel2);border-bottom:1px solid var(--wire);text-align:left;}
+.diff-table th:nth-child(3){color:var(--amber);}
+.diff-table td{padding:12px 18px;border-bottom:1px solid var(--wire);font-size:13px;color:var(--text2);vertical-align:top;}
+.diff-table tr:last-child td{border-bottom:none;}
+.diff-table td:first-child{font-family:var(--mono);font-size:11px;color:var(--text3);width:160px;}
+.win{color:var(--green);font-weight:500;}
+.lose{color:var(--red);}
+.tie{color:var(--amber);}
+
+/* ── FOOTER ── */
+footer{border-top:1px solid var(--wire);padding:28px 40px;max-width:1120px;margin:72px auto 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+footer p{font-family:var(--mono);font-size:11px;color:var(--text3);}
+
+@media(max-width:900px){
+  nav{padding:0 20px;} .nav-links{display:none;}
+  .hero{grid-template-columns:1fr;padding:48px 20px 40px;}
+  .container{padding:0 20px;}
+  .why-grid,.attacks-grid,.features-grid,.arch-grid,.risks-grid{grid-template-columns:1fr;}
+  .af-nodes,.demo-layout{grid-template-columns:1fr;}
+  .af-node{border-right:none;border-bottom:1px solid var(--wire);}
+  footer{padding:24px 20px;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><span class="logo-icon">🚚</span> FreightGuard AI</div>
+  <div class="nav-links">
+    <a href="#why">Why logistics</a>
+    <a href="#attacks">Attack surface</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#features">Features</a>
+    <a href="#build">Build plan</a>
+    <a href="#demo">Demo</a>
+    <a href="#stack">Stack</a>
+    <a href="#risks">Risks</a>
+  </div>
+  <span class="nav-badge">SMB Logistics / Supply Chain</span>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div>
+    <p class="kicker">Execution Plan · Akar Sarpal · June 2026</p>
+    <h1>Agentic SOC analyst<br>built for <span class="hl">logistics &amp;<br>supply chain</span> SMBs</h1>
+    <p class="hero-p">Small freight, 3PL, and distribution companies run lean IT teams and face targeted cyberattacks — ransomware, BEC fraud, TMS intrusions — with no Tier 1 analysts to triage them. FreightGuard is the first AI SOC agent designed specifically for their environment, their attack patterns, and their budget.</p>
+    <div class="chip-row">
+      <span class="chip">50–500 employee companies</span>
+      <span class="chip">Freight · 3PL · Distribution</span>
+      <span class="chip">Agentic LangGraph agent</span>
+      <span class="chip">Live dashboard</span>
+      <span class="chip">MVP: 12 weeks</span>
+    </div>
+  </div>
+
+  <!-- SIGNATURE ELEMENT: shipment-tracking style investigation -->
+  <div class="tracker">
+    <div class="tracker-bar">
+      <div class="tracker-bar-left">
+        <span class="tracker-id">INC-20260623-0047 · TMS Login Anomaly</span>
+      </div>
+      <span class="tracker-status"><span class="t-pulse"></span> Investigating</span>
+    </div>
+    <div class="track-body">
+
+      <div class="track-step">
+        <div class="track-left"><span class="track-dot done"></span><span class="track-line"></span></div>
+        <div class="track-content">
+          <div class="track-time">09:14:02</div>
+          <div class="track-title">Alert received from SIEM</div>
+          <div class="track-detail"><span class="track-found">✓ Parsed:</span> Failed login × 47 from 185.220.101.9 to TMS portal</div>
+        </div>
+      </div>
+
+      <div class="track-step">
+        <div class="track-left"><span class="track-dot done"></span><span class="track-line"></span></div>
+        <div class="track-content">
+          <div class="track-time">09:14:08</div>
+          <div class="track-title">IP reputation lookup</div>
+          <div class="track-detail"><span class="track-crit">✗ AbuseIPDB: 98% confidence — Tor exit node</span><br><span class="track-found">✓ VirusTotal: flagged in 14 threat feeds</span></div>
+        </div>
+      </div>
+
+      <div class="track-step">
+        <div class="track-left"><span class="track-dot done"></span><span class="track-line"></span></div>
+        <div class="track-content">
+          <div class="track-time">09:14:15</div>
+          <div class="track-title">Account activity pivot</div>
+          <div class="track-detail"><span class="track-warn">⚠ 1 successful login at 09:11 from same IP range</span><br><span class="track-found">✓ Account: dispatcher_mk — last normal login 3 days ago</span></div>
+        </div>
+      </div>
+
+      <div class="track-step">
+        <div class="track-left"><span class="track-dot active"></span><span class="track-line"></span></div>
+        <div class="track-content">
+          <div class="track-time">09:14:22</div>
+          <div class="track-title">Checking shipment record access...</div>
+          <div class="track-detail">Querying TMS audit log for actions taken by dispatcher_mk since 09:11...</div>
+        </div>
+      </div>
+
+      <div class="track-step">
+        <div class="track-left"><span class="track-dot pending"></span><span class="track-line" style="opacity:0.3;"></span></div>
+        <div class="track-content">
+          <div class="track-time">—</div>
+          <div class="track-title" style="color:var(--text3);">Lateral movement check</div>
+          <div class="track-detail" style="color:var(--text3);">Pending evidence from step 4</div>
+        </div>
+      </div>
+
+    </div>
+    <div class="track-footer">
+      <div class="track-verdict">
+        <span class="verdict-label">🔴 Confidence: 87% — Credential Stuffing / Account Takeover</span>
+        <span class="verdict-action">Suspend account? →</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── WHY LOGISTICS ── -->
+<section class="section" id="why">
+<div class="container">
+  <p class="sec-label">Why logistics &amp; supply chain SMBs</p>
+  <h2>The most targeted, least protected sector</h2>
+  <p class="sec-sub">Logistics companies are a favourite target: they hold shipment data, customer PII, financial records, and critical infrastructure access — but they run IT teams of 1–3 people who are managing routers, not hunting threats.</p>
+  <div class="why-grid">
+    <div class="why-card">
+      <div class="why-icon">🎯</div>
+      <h4>Actively targeted by ransomware groups</h4>
+      <p>Cl0p, LockBit, and ALPHV specifically target logistics SMBs — they know these companies can't afford downtime (a halted fleet costs £10K+/day) and will pay ransoms quickly. Freight forwarding BEC fraud alone cost the industry over $2.1B in 2024.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon">🔓</div>
+      <h4>Wide attack surface, no visibility</h4>
+      <p>A typical 200-person freight company runs a TMS, WMS, ERP, customer portal, driver apps, EDI connections to dozens of partners, and Office 365. Each is a potential entry point. Most have no SIEM, no EDR, and no one reviewing logs.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon">💸</div>
+      <h4>Can't afford a SOC, can afford a tool</h4>
+      <p>A Tier-1 SOC analyst costs £40–55K/year — out of reach for a 100-person freight company. A SaaS security tool at £300–600/month is a standard software purchase. The price/value gap is enormous and underserved.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon">🏭</div>
+      <h4>Supply chain attacks hit upstream customers</h4>
+      <p>A compromised 3PL is a backdoor into every retailer, manufacturer, and distributor it serves. Customers are increasingly requiring security attestations from logistics partners — this creates both inbound and compliance-driven demand.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon">📋</div>
+      <h4>Regulation is arriving fast</h4>
+      <p>NIS2 in the EU explicitly includes transport and logistics operators. UK NCSC supply chain guidance is increasingly mandatory for government contracts. These create an audit trail requirement that FreightGuard directly addresses.</p>
+    </div>
+    <div class="why-card">
+      <div class="why-icon">🔌</div>
+      <h4>TMS/WMS are poorly secured by design</h4>
+      <p>Most Transportation Management Systems were built for operational efficiency, not security. Weak session management, no MFA, poor audit logging, and legacy EDI ports are standard. This is a known attack surface with no AI tooling targeting it today.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── ATTACK SURFACE ── -->
+<section class="section" id="attacks">
+<div class="container">
+  <p class="sec-label">Logistics-specific attack surface</p>
+  <h2>Six threat patterns specific to this industry</h2>
+  <p class="sec-sub">Generic SOC tools detect generic threats. These six patterns are specific to logistics SMBs — and most standard SIEM rules miss them entirely because they don't know what "normal" looks like in a freight context.</p>
+  <div class="attacks-grid">
+
+    <div class="attack-card c1">
+      <span class="atk-sev sev-crit">Critical</span>
+      <h4>TMS credential stuffing &amp; account takeover</h4>
+      <p>Attackers use leaked credential databases to brute-force TMS logins. Successful takeover gives access to shipment manifests, customer PII, carrier accounts, and payment instructions — enabling invoice fraud and cargo diversion.</p>
+      <div class="attack-example">Signal: 40+ failed logins + 1 success from same IP range within 5-minute window</div>
+    </div>
+
+    <div class="attack-card c2">
+      <span class="atk-sev sev-crit">Critical</span>
+      <h4>Business Email Compromise — freight invoice fraud</h4>
+      <p>The most financially damaging attack in logistics. Attacker compromises a carrier or broker email account and intercepts payment instructions, substituting their bank details. Average loss: $150K–$500K per incident. Often not detected for weeks.</p>
+      <div class="attack-example">Signal: Payment instruction email received 48hrs after new carrier onboarding, domain registered &lt;90 days</div>
+    </div>
+
+    <div class="attack-card c2">
+      <span class="atk-sev sev-high">High</span>
+      <h4>Ransomware deployment via RDP / EDI port</h4>
+      <p>Exposed RDP ports on dispatcher workstations and legacy EDI servers (port 4080/4443) are primary ransomware entry points. Once inside, attackers move to backup servers and file shares before deploying — maximising recovery cost.</p>
+      <div class="attack-example">Signal: RDP login from new external IP + immediate mass file enumeration on mapped network drives</div>
+    </div>
+
+    <div class="attack-card c3">
+      <span class="atk-sev sev-high">High</span>
+      <h4>Cargo theft via route data exfiltration</h4>
+      <p>Organised crime groups target logistics IT to extract high-value shipment manifests — jewellery, electronics, pharmaceuticals — and plan physical interceptions. The cyberattack precedes the physical theft by 12–72 hours.</p>
+      <div class="attack-example">Signal: Bulk export of shipment records filtered by commodity type (electronics/pharma) from TMS API</div>
+    </div>
+
+    <div class="attack-card c4">
+      <span class="atk-sev sev-high">High</span>
+      <h4>Supply chain partner portal compromise</h4>
+      <p>Attackers compromise a supplier or partner's credentials to your EDI or customer portal, then use the trusted relationship to inject fraudulent shipment orders or access consignee data. Trusted-partner traffic bypasses most perimeter controls.</p>
+      <div class="attack-example">Signal: EDI partner submitting 3× normal order volume from new IP not seen in 90-day baseline</div>
+    </div>
+
+    <div class="attack-card c5">
+      <span class="atk-sev sev-med">Medium</span>
+      <h4>Driver app credential harvest</h4>
+      <p>Driver mobile apps with weak authentication are phished or credential-stuffed. Compromised driver accounts can alter proof-of-delivery records, redirect shipments, or access customer delivery instructions — enabling last-mile cargo diversion.</p>
+      <div class="attack-example">Signal: Driver account login from two geographically impossible locations within 30 minutes</div>
+    </div>
+
+  </div>
+</div>
+</section>
+
+<!-- ── ARCHITECTURE ── -->
+<section class="section" id="architecture">
+<div class="container">
+  <p class="sec-label">Technical architecture</p>
+  <h2>Three layers adapted for logistics environments</h2>
+  <p class="sec-sub">The same Sensory → Cognitive → Actuation structure from the original proposal, with every integration point replaced by logistics-specific tools and data sources.</p>
+  <div class="arch-grid">
+    <div class="arch-layer">
+      <div class="layer-head">
+        <span class="layer-num" style="background:rgba(96,165,250,0.15);color:var(--blue);">01</span>
+        <span class="layer-title">Sensory — Logistics telemetry ingestion</span>
+      </div>
+      <div class="layer-body">
+        <p>Instead of Sysmon alone, the sensory layer ingests from three logistics-specific sources: <strong>TMS/WMS API audit logs</strong> (login events, data exports, record modifications), <strong>Microsoft 365 / email gateway logs</strong> (for BEC pattern detection), and <strong>Elastic Stack</strong> aggregating everything with logistics-aware alert rules. Sysmon remains on Windows dispatcher workstations for endpoint telemetry.</p>
+        <div class="layer-tags">
+          <span class="ltag">Elastic Stack 8</span><span class="ltag">Sysmon (endpoints)</span>
+          <span class="ltag">Microsoft 365 API</span><span class="ltag">TMS webhook/API</span>
+          <span class="ltag">EDI gateway logs</span>
+        </div>
+      </div>
+    </div>
+    <div class="arch-layer">
+      <div class="layer-head">
+        <span class="layer-num" style="background:var(--amber-glow);color:var(--amber);">02</span>
+        <span class="layer-title">Cognitive — LangGraph reasoning agent</span>
+      </div>
+      <div class="layer-body">
+        <p>A five-node LangGraph state machine with logistics context injected into every LLM prompt. The agent carries a knowledge base of logistics-specific TTPs, normal operational patterns (e.g., EDI batch windows, driver shift patterns), and company-specific baselines set during onboarding. This contextual grounding is what separates it from generic triage.</p>
+        <div class="layer-tags">
+          <span class="ltag">LangGraph</span><span class="ltag">GPT-4o-mini</span>
+          <span class="ltag">Llama 3.1 (local)</span><span class="ltag">Logistics TTP KB</span>
+          <span class="ltag">Baseline profiles</span>
+        </div>
+      </div>
+    </div>
+    <div class="arch-layer">
+      <div class="layer-head">
+        <span class="layer-num" style="background:var(--green-g);color:var(--green);">03</span>
+        <span class="layer-title">Tool layer — logistics-aware investigation tools</span>
+      </div>
+      <div class="layer-body">
+        <p>Eight tools available to the agent. Four are standard (VirusTotal, AbuseIPDB, SIEM query, containment mock). Four are logistics-specific and novel: <strong>Shipment Impact Estimator</strong> (what shipments are at risk if this account is compromised?), <strong>Carrier Verification Tool</strong> (is this bank/email change request from a known carrier?), <strong>EDI Baseline Tool</strong> (is this order volume/pattern normal for this partner?), <strong>BEC Email Scorer</strong> (domain age, SPF/DKIM, language pattern scoring).</p>
+        <div class="layer-tags">
+          <span class="ltag">VirusTotal API</span><span class="ltag">AbuseIPDB API</span>
+          <span class="ltag">Shipment impact tool</span><span class="ltag">Carrier verifier</span>
+          <span class="ltag">EDI baseline tool</span><span class="ltag">BEC email scorer</span>
+        </div>
+      </div>
+    </div>
+    <div class="arch-layer">
+      <div class="layer-head">
+        <span class="layer-num" style="background:var(--orange-g);color:var(--orange);">04</span>
+        <span class="layer-title">Output — live dashboard + human approval</span>
+      </div>
+      <div class="layer-body">
+        <p>The dashboard uses a shipment-tracking metaphor (see hero) — an investigation timeline that updates step by step as the agent gathers evidence. Every verdict includes a <strong>business impact summary</strong> in plain English (not CVE scores): "3 shipments totalling £84,000 may be at risk. Recommended action: suspend account and notify affected consignees." Containment actions require one-click human approval.</p>
+        <div class="layer-tags">
+          <span class="ltag">React + Vite</span><span class="ltag">FastAPI + SSE</span>
+          <span class="ltag">Business impact summary</span><span class="ltag">One-click approval</span>
+          <span class="ltag">Incident PDF export</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENT NODE FLOW -->
+  <div class="agent-flow">
+    <div class="af-title">LangGraph agent — five-node investigation loop</div>
+    <div class="af-nodes">
+      <div class="af-node">
+        <p class="af-n-label" style="color:var(--blue);">Node 1</p>
+        <h5>Classifier</h5>
+        <p>Receives alert. Identifies attack class from logistics TTP KB. Sets initial priority.</p>
+      </div>
+      <div class="af-node">
+        <p class="af-n-label" style="color:var(--amber);">Node 2</p>
+        <h5>Investigator</h5>
+        <p>Calls relevant tools. Gathers IP reputation, account history, and TMS audit data.</p>
+      </div>
+      <div class="af-node">
+        <p class="af-n-label" style="color:var(--orange);">Node 3</p>
+        <h5>Pivoteer</h5>
+        <p>Evaluates evidence quality. Routes to deeper tools or to Impact Assessor if sufficient.</p>
+      </div>
+      <div class="af-node">
+        <p class="af-n-label" style="color:var(--green);">Node 4</p>
+        <h5>Impact Assessor</h5>
+        <p>Estimates operational consequence: shipments at risk, financial exposure, affected partners.</p>
+      </div>
+      <div class="af-node">
+        <p class="af-n-label" style="color:var(--text3);">Node 5</p>
+        <h5>Verdicteer</h5>
+        <p>Synthesises all evidence. Plain-English verdict + confidence + recommended containment action.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── FEATURES ── -->
+<section class="section" id="features">
+<div class="container">
+  <p class="sec-label">Feature set</p>
+  <h2>What makes this better than the original proposal</h2>
+  <p class="sec-sub">The base proposal was a good generic SOC agent. These additions make it specifically valuable — and specifically defensible — for logistics SMBs.</p>
+  <div class="features-grid">
+
+    <div class="feat-card">
+      <div class="feat-icon">🚚</div>
+      <h4>Logistics TTP knowledge base</h4>
+      <p>A curated JSON knowledge base of attack patterns specific to logistics: freight invoice fraud scripts, TMS exploitation techniques, EDI manipulation patterns, carrier impersonation playbooks. Injected into every LLM prompt as context — the agent reasons with industry knowledge, not just generic security knowledge.</p>
+    </div>
+
+    <div class="feat-card new">
+      <div class="feat-icon">📦</div>
+      <h4>Shipment impact estimator</h4>
+      <p>When a TMS account is compromised, the agent queries which active shipments that account has access to, estimates their combined value, and identifies high-risk consignments (electronics, pharma, luxury goods). The dashboard shows "£84,000 in 3 shipments at risk" — not an abstract CVE score. This is what makes the verdict meaningful to an ops manager, not just a security analyst.</p>
+    </div>
+
+    <div class="feat-card new">
+      <div class="feat-icon">📧</div>
+      <h4>BEC email pattern scorer</h4>
+      <p>A dedicated tool that scores inbound emails for Business Email Compromise indicators: domain registration age, SPF/DKIM/DMARC alignment, lookalike domain detection (freightco vs fr3ightco), payment instruction language patterns, and urgency framing. Fires when a payment instruction email arrives for a recently onboarded carrier.</p>
+    </div>
+
+    <div class="feat-card new">
+      <div class="feat-icon">🤝</div>
+      <h4>EDI partner baseline profiler</h4>
+      <p>Automatically builds a 90-day behavioural baseline for each EDI trading partner: normal order volumes, typical transaction windows, expected IP ranges. The agent flags deviations from baseline — a partner suddenly submitting 3× normal volume from a new IP is a supply chain compromise indicator that standard SIEM rules don't catch.</p>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon">🔔</div>
+      <h4>Plain-English alerts for non-technical users</h4>
+      <p>SMB logistics companies don't have dedicated security staff. The dashboard and alert notifications are written for an IT manager or operations lead — "Someone may have stolen the login credentials for your dispatcher account and is viewing shipment records. We recommend suspending this account immediately." No security jargon.</p>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon">📄</div>
+      <h4>One-click incident report for insurance</h4>
+      <p>Cyber insurance claims require documented incident timelines. FreightGuard generates a PDF incident report automatically — timeline of events, evidence gathered, actions taken, and remediation steps — formatted for submission to insurers and for NIS2 regulatory notification. This alone saves 8–12 hours of manual documentation per incident.</p>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon">⚡</div>
+      <h4>Human-on-the-loop approval flow</h4>
+      <p>Containment actions (account suspension, blocking an IP, quarantining a workstation) are recommended by the agent but require one-click human approval. The approval UI is mobile-friendly — an IT manager can approve an account suspension from their phone while on site. Approval or rejection is logged with timestamp and approver identity.</p>
+    </div>
+
+    <div class="feat-card new">
+      <div class="feat-icon">📊</div>
+      <h4>Weekly security posture briefing</h4>
+      <p>A scheduled weekly report generated by the agent summarising: alerts triaged, false positives dismissed, threats confirmed, actions taken, and any open recommendations. Written for a non-technical operations director. This keeps leadership informed without requiring them to log into the dashboard — and creates a paper trail for compliance audits.</p>
+    </div>
+
+    <div class="feat-card">
+      <div class="feat-icon">🔗</div>
+      <h4>Out-of-the-box integrations</h4>
+      <p>Pre-built connectors for the most common logistics SMB software stack: Microsoft 365 (for BEC detection), Samsara / Geotab (driver app events), CargoWise / Magaya (TMS audit logs), and QuickBooks / Sage (for cross-referencing payment instruction changes against known supplier records). No custom development required for the first integration.</p>
+    </div>
+
+  </div>
+</div>
+</section>
+
+<!-- ── BUILD PLAN ── -->
+<section class="section" id="build">
+<div class="container">
+  <p class="sec-label">Execution plan</p>
+  <h2>12-week build plan</h2>
+  <p class="sec-sub">Structured around the original proposal's architecture but resequenced to get the logistics-specific features working first — they're your strongest differentiator and the hardest to build.</p>
+  <div class="tl">
+    <div class="tl-row">
+      <div class="tl-w">Weeks 1–2</div>
+      <div class="tl-body">
+        <h4>Build the logistics TTP knowledge base + lab environment</h4>
+        <p>Before writing a line of agent code, build the knowledge base that makes the agent logistics-aware. Research and document 20–30 logistics-specific attack patterns (CISA advisories on freight sector attacks, FBI IC3 BEC reports, Verizon DBIR logistics sector data are all public). Structure them as a JSON file: attack name, MITRE ATT&CK mapping, observable signals, logistics-specific context, and recommended response. This becomes the agent's system prompt context for every investigation.</p>
+        <p style="margin-top:8px;color:var(--text3);font-size:13px;">Simultaneously: set up the lab. Install Elastic Stack, Sysmon on a Windows VM, and configure the webhook pipeline. Create a mock TMS (a simple FastAPI app with login, shipment records, and an audit log endpoint) — this is your target system for the demo.</p>
+        <span class="tl-del">Logistics TTP KB (JSON), mock TMS running, Elastic ingesting Sysmon logs</span>
+      </div>
+    </div>
+    <div class="tl-row">
+      <div class="tl-w">Weeks 3–5</div>
+      <div class="tl-body">
+        <h4>Core LangGraph agent — credential stuffing attack demo scenario</h4>
+        <p>Build the five-node agent (Classifier → Investigator → Pivoteer → Impact Assessor → Verdicteer). Focus exclusively on one attack class first: TMS credential stuffing + account takeover. This is your primary demo scenario and the most common real-world attack. Get the full investigation loop working end-to-end — alert received, IP looked up on AbuseIPDB/VirusTotal, account history queried from the mock TMS, shipment impact estimated, verdict generated.</p>
+        <p style="margin-top:8px;color:var(--text3);font-size:13px;">Hard constraint: implement the Impact Assessor node before the Verdicteer. The business impact estimate is what makes the verdict meaningful to a non-security audience — it's the most important output for your target users.</p>
+        <span class="tl-del">Agent triages credential stuffing alert end-to-end with business impact estimate in verdict</span>
+      </div>
+    </div>
+    <div class="tl-row">
+      <div class="tl-w">Weeks 6–7</div>
+      <div class="tl-body">
+        <h4>BEC email scorer + live dashboard</h4>
+        <p>Build the BEC Email Scorer tool: domain WHOIS lookup (registration age), SPF/DKIM/DMARC checking (using dnspython), lookalike domain detection (Levenshtein distance against your carrier database), and a keyword scorer for payment instruction language. Integrate it into the agent as a tool available to the Investigator node for email-based alerts.</p>
+        <p style="margin-top:8px;color:var(--text3);font-size:13px;">Simultaneously: build the React dashboard with the shipment-tracking investigation timeline. The SSE stream from the FastAPI backend should update the timeline as each agent step completes. Prioritise the mobile approval flow — this is the feature SMB customers will notice most.</p>
+        <div class="tl-note">Do not spend more than 3 days on dashboard styling. The investigation timeline metaphor is the one visual bet — everything else should be clean and functional, not polished.</div>
+        <span class="tl-del">BEC scorer working, dashboard live with real-time investigation timeline</span>
+      </div>
+    </div>
+    <div class="tl-row">
+      <div class="tl-w">Weeks 8–9</div>
+      <div class="tl-body">
+        <h4>Second attack scenario + EDI baseline profiler</h4>
+        <p>Add the second demo scenario: BEC invoice fraud. Build the EDI baseline profiler — a background process that ingests EDI transaction history and builds a per-partner statistical baseline (mean daily volume, std deviation, known IP ranges, transaction time windows). The agent queries this during an EDI anomaly investigation. Add the Microsoft 365 mail log ingestion to Elastic.</p>
+        <span class="tl-del">Two full attack scenarios working, EDI baseline profiler operational</span>
+      </div>
+    </div>
+    <div class="tl-row">
+      <div class="tl-w">Weeks 10–11</div>
+      <div class="tl-body">
+        <h4>Incident report generator + false positive tuning</h4>
+        <p>Build the incident report PDF generator using WeasyPrint + Jinja2. Template the report to include: incident timeline, evidence gathered (with sources), verdict and confidence, actions taken (including who approved containment), and remediation recommendations. This should be one button on the dashboard after a verdict is rendered.</p>
+        <p style="margin-top:8px;color:var(--text3);font-size:13px;">Equally important: build your false positive test set. Generate 20 legitimate-but-suspicious-looking scenarios (a dispatcher logging in from a hotel WiFi during a trade show, a carrier submitting a large EDI order during peak season, an IT admin doing a bulk export for a migration). Tune the agent's thresholds until it handles all 20 correctly.</p>
+        <span class="tl-del">Incident PDF generating, false positive rate under 15% on test set</span>
+      </div>
+    </div>
+    <div class="tl-row">
+      <div class="tl-w">Week 12</div>
+      <div class="tl-body">
+        <h4>Evaluation + demo rehearsal + documentation</h4>
+        <p>Run a structured evaluation: 30 alerts total (10 true positives, 10 false positives, 10 ambiguous). Measure accuracy, mean triage time (target: under 90 seconds), and false positive rate. Rehearse both demo scenarios until the timing is clean. Write the evaluation section — specifically, document how the logistics-specific context (TTP KB + impact estimator) changes triage accuracy vs. a baseline agent running without it. That comparison is your research contribution.</p>
+        <span class="tl-del">Evaluation complete, both demo scenarios rehearsed, report drafted</span>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── DEMO ── -->
+<section class="section" id="demo">
+<div class="container">
+  <p class="sec-label">How to demo it</p>
+  <h2>Two scenarios, 10 minutes, zero ambiguity</h2>
+  <p class="sec-sub">Each scenario shows a different attack class and a different logistics business consequence. Together they prove the agent works across threat types.</p>
+
+  <div class="demo-layout">
+    <div class="demo-steps">
+
+      <div class="demo-step">
+        <div class="ds-n"></div>
+        <div class="ds-b">
+          <h4>Setup — show the lab environment (1 min)</h4>
+          <p>Show the mock FreightCo TMS on screen: a dispatcher portal with shipment records, carrier accounts, and a login audit log. Show that it has 3 high-value shipments — electronics (£42K), pharmaceuticals (£28K), and luxury goods (£14K). Show the dashboard on a second pane — empty, waiting for alerts.</p>
+          <div class="ds-note">"This is a simulated freight company TMS. These are the same kind of systems used by thousands of 3PLs and freight forwarders across the UK — mostly cloud-hosted, often without MFA, always under attack."</div>
+        </div>
+      </div>
+
+      <div class="demo-step">
+        <div class="ds-n"></div>
+        <div class="ds-b">
+          <h4>Scenario 1 — TMS credential stuffing (4 min)</h4>
+          <p>Run the credential stuffing simulation script. Watch the dashboard: the alert appears, the investigation timeline starts filling in step by step. IP lookup fires — 98% malicious on AbuseIPDB. Account lookup — dispatcher_mk had one successful login at 09:11. TMS audit query — the compromised account viewed the full shipment manifest for all three high-value loads.</p>
+          <p style="margin-top:8px;font-size:13px;color:var(--text2);">Impact Assessor fires. Watch the verdict card appear: <em>"Confirmed account takeover. 3 shipments valued at £84,000 may have been exposed. Dispatcher account has viewed full cargo details including collection addresses. Recommend: suspend account immediately and notify carrier contacts for affected shipments."</em></p>
+          <div class="ds-note">Pause here. "A standard SOC alert would say 'credential stuffing detected, priority HIGH'. FreightGuard told you exactly which shipments are at risk and what the attacker now knows. That's the difference."</div>
+        </div>
+      </div>
+
+      <div class="demo-step">
+        <div class="ds-n"></div>
+        <div class="ds-b">
+          <h4>Human-on-the-loop — one click approval (30 sec)</h4>
+          <p>Show the approval button: "Suspend dispatcher_mk account? YES / NO". Click YES on mobile (if possible — it makes the point about accessibility for non-desk staff). The account suspension mock fires. A second dashboard entry appears: "Action taken: account suspended. Approved by: [your name]. 09:14:38."</p>
+        </div>
+      </div>
+
+      <div class="demo-step">
+        <div class="ds-n"></div>
+        <div class="ds-b">
+          <h4>Scenario 2 — BEC invoice fraud (3 min)</h4>
+          <p>Trigger the BEC scenario: an email arrives to accounts@freightco.com from "payments@swift-carriers-eu.com" requesting a bank account change for carrier Swift Carriers. The BEC scorer fires: domain registered 12 days ago, no SPF record, Levenshtein distance of 2 from the real "swiftcarriers.eu" in the carrier database. Language pattern score: 0.87 (payment urgency framing detected).</p>
+          <p style="margin-top:8px;font-size:13px;color:var(--text2);">Verdict: "HIGH confidence BEC attempt. This email is likely impersonating Swift Carriers EU. Do not process payment instruction. Verify via phone using the number on file."</p>
+        </div>
+      </div>
+
+      <div class="demo-step">
+        <div class="ds-n"></div>
+        <div class="ds-b">
+          <h4>Generate the incident report (30 sec)</h4>
+          <p>Click "Generate Report" on the first incident. Show the PDF: two-page incident report, timeline, evidence sources, action taken, and a section titled "NIS2 Notification Requirements" auto-populated with the incident details. Print a physical copy and hand it to the examiner.</p>
+          <div class="ds-note">"This report took 0 seconds to generate. Without FreightGuard, this document would take a non-security IT manager 6–8 hours to write after an incident — if they wrote it at all."</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- DEMO ASIDE: incident card mockup -->
+    <div class="demo-aside">
+      <div class="incident-card">
+        <div class="ic-head">
+          <span class="ic-head-title">INC-20260623-0047 · Verdict</span>
+          <span class="ic-sev sev-crit">CONFIRMED THREAT</span>
+        </div>
+        <div class="ic-body">
+          <div class="ic-row"><span class="ic-key">Attack class</span><span class="ic-val amber">Credential Stuffing → Account Takeover</span></div>
+          <div class="ic-row"><span class="ic-key">Confidence</span><span class="ic-val amber">87%</span></div>
+          <div class="ic-row"><span class="ic-key">Account</span><span class="ic-val red">dispatcher_mk (compromised)</span></div>
+          <div class="ic-row"><span class="ic-key">Shipments at risk</span><span class="ic-val red">3 shipments · £84,000</span></div>
+          <div class="ic-row"><span class="ic-key">Data exposed</span><span class="ic-val">Full manifest · Collection addresses</span></div>
+          <div class="ic-row"><span class="ic-key">Triage time</span><span class="ic-val green">34 seconds</span></div>
+          <div class="ic-row"><span class="ic-key">Action</span><span class="ic-val">Suspend account · Notify carriers</span></div>
+        </div>
+      </div>
+
+      <div class="incident-card">
+        <div class="ic-head">
+          <span class="ic-head-title">INC-20260623-0048 · Verdict</span>
+          <span class="ic-sev sev-high" style="background:var(--orange-g);color:var(--orange);">BEC ATTEMPT</span>
+        </div>
+        <div class="ic-body">
+          <div class="ic-row"><span class="ic-key">Attack class</span><span class="ic-val amber">Business Email Compromise</span></div>
+          <div class="ic-row"><span class="ic-key">BEC score</span><span class="ic-val red">0.87 / 1.0</span></div>
+          <div class="ic-row"><span class="ic-key">Domain age</span><span class="ic-val red">12 days (spoofing Swift Carriers EU)</span></div>
+          <div class="ic-row"><span class="ic-key">SPF / DKIM</span><span class="ic-val red">FAIL / MISSING</span></div>
+          <div class="ic-row"><span class="ic-key">Financial risk</span><span class="ic-val">Payment instruction intercepted</span></div>
+          <div class="ic-row"><span class="ic-key">Triage time</span><span class="ic-val green">28 seconds</span></div>
+          <div class="ic-row"><span class="ic-key">Action</span><span class="ic-val">Block email · Verify via phone</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── DIFFERENTIATION ── -->
+<section class="section" id="differentiation">
+<div class="container">
+  <p class="sec-label">Competitive position</p>
+  <h2>How FreightGuard beats generic tools for this audience</h2>
+  <p class="sec-sub">Generic SOC tools exist. The question is: why would a 200-person freight company choose FreightGuard over them? These six dimensions answer that question.</p>
+  <table class="diff-table">
+    <thead>
+      <tr>
+        <th>Dimension</th>
+        <th>Generic SOC tools (Darktrace, Rapid7 MDR)</th>
+        <th>FreightGuard AI</th>
+        <th>Why it matters to SMB logistics</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Pricing</td>
+        <td><span class="lose">£2,000–8,000/month minimum</span></td>
+        <td><span class="win">£300–600/month target</span></td>
+        <td>SMBs have standard software budgets, not enterprise security budgets</td>
+      </tr>
+      <tr>
+        <td>Setup time</td>
+        <td><span class="lose">3–6 month deployment, dedicated team</span></td>
+        <td><span class="win">Self-serve, same-day setup</span></td>
+        <td>A 2-person IT team can't manage a complex deployment</td>
+      </tr>
+      <tr>
+        <td>Alert language</td>
+        <td><span class="lose">Security jargon, CVE scores, MITRE ATT&CK IDs</span></td>
+        <td><span class="win">Plain English + business impact (£ at risk)</span></td>
+        <td>The person reading alerts is an IT manager, not a SOC analyst</td>
+      </tr>
+      <tr>
+        <td>Logistics context</td>
+        <td><span class="lose">None — generic IT baselines only</span></td>
+        <td><span class="win">TMS/EDI/BEC patterns, shipment impact, carrier verification</span></td>
+        <td>Generic tools generate 10× more false positives on logistics traffic</td>
+      </tr>
+      <tr>
+        <td>Incident reporting</td>
+        <td><span class="tie">Available but generic, manual formatting</span></td>
+        <td><span class="win">Auto-generated, NIS2-formatted, insurance-ready PDF</span></td>
+        <td>SMBs face the same compliance requirements as enterprises, with less staff</td>
+      </tr>
+      <tr>
+        <td>TMS/EDI integration</td>
+        <td><span class="lose">Not available — no logistics-specific connectors</span></td>
+        <td><span class="win">Pre-built for CargoWise, Magaya, generic EDI</span></td>
+        <td>The most valuable signals (TMS logins, EDI anomalies) are invisible to generic tools</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+</section>
+
+<!-- ── STACK ── -->
+<section class="section" id="stack">
+<div class="container">
+  <p class="sec-label">Tech stack</p>
+  <h2>Full stack — runs on Apple Silicon</h2>
+  <table class="stack-table">
+    <thead><tr><th>Component</th><th>Technology</th><th>Justification</th></tr></thead>
+    <tbody>
+      <tr><td>Agent framework</td><td><span class="pkg">LangGraph 0.2</span></td><td>Stateful cyclic graphs with streaming support. Node-level SSE streaming is essential for the live investigation timeline dashboard. Checkpointing allows replaying an investigation for debugging and demo purposes.</td></tr>
+      <tr><td>LLM — reasoning</td><td><span class="pkg">GPT-4o-mini</span> <span class="pkg">Ollama / Llama 3.1 8B</span></td><td>GPT-4o-mini for Verdicteer and Impact Assessor (quality matters). Llama 3.1 8B via Ollama for Classifier and Investigator (cost matters at scale, runs on M-series Mac without API cost during dev).</td></tr>
+      <tr><td>SIEM</td><td><span class="pkg">Elastic Stack 8</span> <span class="pkg">Kibana</span></td><td>Free tier sufficient for lab. Well-documented Python client for agent tool queries. Built-in alert rules can be extended with custom logistics-specific detections.</td></tr>
+      <tr><td>Endpoint telemetry</td><td><span class="pkg">Sysmon</span> <span class="pkg">Winlogbeat</span></td><td>Directly from the original proposal. Sysmon for process creation, network connections on dispatcher workstations. Winlogbeat ships logs to Elastic.</td></tr>
+      <tr><td>Threat intel tools</td><td><span class="pkg">VirusTotal API</span> <span class="pkg">AbuseIPDB API</span></td><td>Both have generous free tiers (VirusTotal: 500 req/day, AbuseIPDB: 1000/day). More than sufficient for a lab and SMB-scale demo.</td></tr>
+      <tr><td>BEC scorer</td><td><span class="pkg">dnspython</span> <span class="pkg">python-whois</span> <span class="pkg">rapidfuzz</span></td><td>dnspython for SPF/DKIM/DMARC checking, python-whois for domain age, rapidfuzz for Levenshtein distance lookalike detection. All lightweight, no external API cost.</td></tr>
+      <tr><td>API backend</td><td><span class="pkg">FastAPI</span> <span class="pkg">SSE-Starlette</span></td><td>SSE-Starlette adds clean Server-Sent Events support to FastAPI. The dashboard receives agent state updates without WebSocket complexity.</td></tr>
+      <tr><td>Dashboard</td><td><span class="pkg">React 18</span> <span class="pkg">Vite</span> <span class="pkg">Recharts</span></td><td>Recharts for confidence score animations. Keep the UI minimal — the investigation timeline is the signature element, everything else supports it.</td></tr>
+      <tr><td>Report generation</td><td><span class="pkg">WeasyPrint</span> <span class="pkg">Jinja2</span></td><td>HTML/CSS → PDF. The NIS2 incident report template is just a Jinja2 HTML template — easy to maintain and extend.</td></tr>
+      <tr><td>Mock TMS (lab)</td><td><span class="pkg">FastAPI</span> <span class="pkg">SQLite</span></td><td>A simple FastAPI app with login endpoint, shipment records, and an audit log. Faker generates realistic freight data (carriers, consignees, commodity types). This is your demo target system.</td></tr>
+    </tbody>
+  </table>
+</div>
+</section>
+
+<!-- ── RISKS ── -->
+<section class="section" id="risks">
+<div class="container">
+  <p class="sec-label">Risks &amp; mitigations</p>
+  <h2>What can go wrong — and how to handle it</h2>
+  <div class="risks-grid">
+    <div class="risk-card">
+      <h4>⚠️ The logistics TTP KB is too thin to differentiate</h4>
+      <p>If the knowledge base only contains generic attack descriptions with "logistics" added to the title, the agent won't actually behave differently from a generic SOC agent. This kills the core differentiator.</p>
+      <div class="mit">Read the actual FBI IC3 BEC reports for freight sector, CISA advisories targeting logistics companies, and Verizon DBIR transport sector data — all public. The specificity needs to be at the signal level: exact event patterns, normal vs. abnormal EDI transaction ratios, typical TMS session durations. Generic descriptions are not enough.</div>
+    </div>
+    <div class="risk-card">
+      <h4>⚠️ Mock TMS too simple to be convincing</h4>
+      <p>If the demo TMS looks like a todo-list app, examiners won't believe the scenario is realistic. The demo loses credibility before the agent fires.</p>
+      <div class="mit">Spend one day building a TMS UI that looks like real freight software — a shipment list table with status, carrier, consignee, commodity type, and value columns. Use Faker to generate 50 realistic freight records. The demo target should look like something worth attacking.</div>
+    </div>
+    <div class="risk-card">
+      <h4>⚠️ Impact Assessor produces wrong financial figures</h4>
+      <p>If the business impact estimate is obviously wrong (e.g., it says £0 at risk for a clearly compromised account), the most distinctive feature of the verdict looks broken in front of an examiner.</p>
+      <div class="mit">Hard-code the impact estimator logic for the demo scenarios — don't rely on LLM arithmetic. Query the mock TMS for the actual shipment values the compromised account accessed. The LLM synthesises the narrative; the numbers come from a deterministic tool call.</div>
+    </div>
+    <div class="risk-card">
+      <h4>⚠️ BEC scorer flags too many legitimate emails</h4>
+      <p>If the BEC scorer gives high scores to legitimate carrier emails (e.g., a carrier using a recently-registered domain because they rebranded), the false positive rate makes the feature feel unreliable.</p>
+      <div class="mit">Make the BEC scorer require multiple signals firing simultaneously before a high score. A new domain alone is not sufficient — it must also have missing SPF or lookalike string distance under 3. Tune the thresholds on a test set of 50 legitimate vs. 50 known-BEC emails from public datasets before the demo.</div>
+    </div>
+    <div class="risk-card">
+      <h4>⚠️ "Why not just use Microsoft Sentinel with custom rules?"</h4>
+      <p>A technically sophisticated examiner might argue the same result could be achieved with custom Sentinel analytics rules, without an AI agent layer at all.</p>
+      <div class="mit">Your answer: "Sentinel rules are deterministic — they fire on exact pattern matches. The agent adapts: when a credential stuffing attack uses a slow-and-low approach that evades rate-based rules, the agent notices the unusual login success after a long low-volume sequence and pivots to investigate. Show this in the demo by using a slow-rate variant in the credential stuffing script."</div>
+    </div>
+    <div class="risk-card">
+      <h4>⚠️ Scope too wide — 3 attack classes is too much</h4>
+      <p>Building credential stuffing, BEC, and ransomware scenarios all to demo quality in 12 weeks risks doing all three poorly rather than two excellently.</p>
+      <div class="mit">Commit to two scenarios for the graduation demo: credential stuffing (most technically interesting) and BEC (most financially impactful and most distinctive to logistics). The other attack classes exist in the TTP KB and the agent's classification logic — but only the two primary scenarios need live demo flows. Be upfront: "Four more scenarios are in the pipeline."</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<footer>
+  <p>FreightGuard AI · Agentic SOC for Logistics SMBs · Akar Sarpal · June 2026</p>
+  <p>Based on: Autonomous Agentic AI SOC Analyst proposal · Execution plan</p>
+</footer>
+
+</body>
+</html>
